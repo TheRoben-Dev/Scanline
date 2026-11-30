@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Scanline
+GenericName=Game launcher
+Comment=Controller-first frontend for Eden, mGBA, melonDS, DuckStation, PCSX2, RPCS3 and xemu
+Exec=scanline-app %f
+Icon=scanline
+Terminal=false
+Categories=Game;Emulator;
+Keywords=emulator;switch;gba;nds;playstation;xbox;
+MimeType=application/x-gameboy-rom;application/x-gameboy-color-rom;application/x-gba-rom;application/x-nintendo-ds-rom;application/x-cue;application/vnd.efi.iso;application/x-cd-image;application/x-mame-chd;application/x-compressed-iso;application/x-zso;application/x-pbp;application/x-xbox-iso;application/x-nx-nsp;application/x-nx-nsz;application/x-nx-xci;application/x-nx-xcz;application/x-nx-nro;
+StartupNotify=true
+StartupWMClass=Scanline

@@ -107,7 +107,15 @@ public interface ILaunchPlanner
     LaunchPlan Plan(GameEntry game, GameProfile profile, LaunchOptions options);
 }
 
-public sealed record SystemFileStatus(string Kind, bool Present, string Detail);
+/// <summary>How much a game needs a system file: Required blocks playing, Recommended only warns.</summary>
+public enum SystemFileNeed
+{
+    Optional,
+    Recommended,
+    Required,
+}
+
+public sealed record SystemFileStatus(string Kind, bool Present, string Detail, SystemFileNeed Need = SystemFileNeed.Optional);
 
 /// <summary>Guided import of the user's own BIOS/firmware/keys. Never downloads anything.</summary>
 public interface ISystemFiles

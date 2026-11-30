@@ -13,6 +13,12 @@
     <ProjectReference Include="..\..\src\EdenDeck.Core\EdenDeck.Core.csproj" />
     <ProjectReference Include="..\..\src\EdenDeck.Backends.Eden\EdenDeck.Backends.Eden.csproj" />
     <ProjectReference Include="..\..\src\EdenDeck.Host\EdenDeck.Host.csproj" />
+    <!-- Sample game headers (GBA, DS, PS1/PS2 ISO, PS3 SFO, Xbox XISO) for the open-a-file tests. -->
+    <ProjectReference Include="..\EdenDeck.Backends.Mgba.Tests\EdenDeck.Backends.Mgba.Tests.csproj" />
+    <ProjectReference Include="..\EdenDeck.Backends.MelonDs.Tests\EdenDeck.Backends.MelonDs.Tests.csproj" />
+    <ProjectReference Include="..\EdenDeck.Backends.Pcsx2.Tests\EdenDeck.Backends.Pcsx2.Tests.csproj" />
+    <ProjectReference Include="..\EdenDeck.Backends.Rpcs3.Tests\EdenDeck.Backends.Rpcs3.Tests.csproj" />
+    <ProjectReference Include="..\EdenDeck.Backends.Xemu.Tests\EdenDeck.Backends.Xemu.Tests.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />

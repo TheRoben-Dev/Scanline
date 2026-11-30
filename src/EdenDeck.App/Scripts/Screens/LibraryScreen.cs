@@ -214,8 +214,7 @@ public partial class LibraryScreen : Screen
 
     /// <summary>Up to two initials from the title ("Mountain Climb Deluxe" -> "MC").</summary>
     /// <summary>"Game Boy Advance", "PlayStation 3"... for a game's card.</summary>
-    public static string SystemName(GameEntry e) =>
-        e.BackendId == EdenDeck.Backends.Mgba.MgbaBackend.BackendId ? EdenDeck.Backends.Mgba.MgbaBackend.SystemOf(e.TitleId) : Host.Backend(e.BackendId).SystemName;
+    public static string SystemName(GameEntry e) => Host.SystemOf(e);
 
     /// <summary>A short system chip on carts that aren't Switch games ("GBA", "GBC", "GB").</summary>
     public static string? SystemTag(GameEntry e) => e.BackendId == Host.Eden.Id ? null : SystemName(e) switch

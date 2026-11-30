@@ -219,7 +219,7 @@ public sealed class Rpcs3Backend : IEmulatorBackend, ILibraryScanner, ILaunchPla
     public IReadOnlyList<SystemFileStatus> Status() =>
     [
         new SystemFileStatus("PS3 system software", FirmwareInstalled,
-            FirmwareInstalled ? "Installed in RPCS3." : "Needed to play. Use your own PS3UPDAT.PUP (the official PS3 system update file); Scanline never downloads it."),
+            FirmwareInstalled ? "Installed in RPCS3." : "Needed to play. Use your own PS3UPDAT.PUP (the official PS3 system update file); Scanline never downloads it.", SystemFileNeed.Required),
     ];
 
     /// <summary>Checks a PS3UPDAT.PUP (the "SCEUF" package header) before RPCS3 is asked to install it.</summary>

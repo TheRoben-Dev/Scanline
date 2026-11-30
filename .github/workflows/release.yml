@@ -141,11 +141,17 @@ jobs:
           # path stays as a link, so Steam shortcuts that point at it keep working.
           mkdir -p "$RUNNER_TEMP/insthome/Applications/EdenDeck"
           touch "$RUNNER_TEMP/insthome/Applications/EdenDeck/EdenDeck.x86_64"
-          HOME="$RUNNER_TEMP/insthome" SCANLINE_RELEASE_URL="file://$PWD/dist" bash dist/install.sh
+          HOME="$RUNNER_TEMP/insthome" XDG_DATA_HOME="$RUNNER_TEMP/insthome/.local/share" SCANLINE_RELEASE_URL="file://$PWD/dist" bash dist/install.sh
           test -x "$RUNNER_TEMP/insthome/Applications/Scanline/Scanline.x86_64"
           test -L "$RUNNER_TEMP/insthome/Applications/EdenDeck"
           test -x "$RUNNER_TEMP/insthome/Applications/EdenDeck/EdenDeck.x86_64"
           "$RUNNER_TEMP/insthome/Applications/EdenDeck/edendeck" help >/dev/null
+          # Opening game files from the desktop: entry with the game MIME types, the types, the launcher.
+          grep -q '^MimeType=.*application/x-nx-nsp;' "$RUNNER_TEMP/insthome/.local/share/applications/scanline.desktop"
+          grep -qx "Exec=\"$RUNNER_TEMP/insthome/Applications/Scanline/scanline-app\" %f" "$RUNNER_TEMP/insthome/.local/share/applications/scanline.desktop"
+          test -f "$RUNNER_TEMP/insthome/.local/share/mime/packages/scanline.xml"
+          test -x "$RUNNER_TEMP/insthome/.local/bin/scanline-app"
+          tar tzf dist/Scanline-$VERSION-linux-x86_64.tar.gz | grep -qx 'Scanline/scanline.desktop'
           tar tzf dist/EdenDeck-linux-x86_64.tar.gz | grep -qx 'EdenDeck/EdenDeck.x86_64'
           test -f "$RUNNER_TEMP/pkg/Scanline/vulkan/lsfg-vk/liblsfg-vk-layer.so"
           test -f "$RUNNER_TEMP/pkg/Scanline/vulkan/lsfg-vk/LICENSE.md"

@@ -14,9 +14,11 @@ internal static class Cli
     private const string Usage = """
         Scanline command line
 
-          scanline launch <game-id|path>           apply the game's settings and start it
+          scanline launch <game-id|path>           apply the game's settings and start it (any game
+                                                   file works, in the library or not)
           scanline scan                            rescan library folders
-          scanline library                         list games
+          scanline library [--json]                list games (--json: id, title, system, path,
+                                                   updates, dlc, lastPlayed)
           scanline folders add <dir> | remove <dir> | list
           scanline eden status                     installed Eden and system files
           scanline eden check <stable|nightly>     check Eden's official feed for an update
@@ -51,6 +53,7 @@ internal static class Cli
             {
                 "launch" when args.Length >= 2 => await Launch(host, args[1]),
                 "scan" => Scan(host),
+                "library" when args.Length >= 2 && args[1] == "--json" => LibraryJson(host),
                 "library" => ListLibrary(host),
                 "folders" => Folders(host, args[1..]),
                 "eden" when args.Length >= 2 => await Eden(host, args[1..]),
@@ -71,7 +74,22 @@ internal static class Cli
 
     private static async Task<int> Launch(AppHost host, string idOrPath)
     {
-        var game = host.FindGame(idOrPath) ?? throw new InvalidOperationException($"Game not found: {idOrPath} (run `scanline scan`?)");
+        LibraryGame game;
+        if (OperatingSystem.IsLinux() && (File.Exists(idOrPath) || Directory.Exists(idOrPath)))
+        {
+            // Any game file, in the library or not: the system comes from its extension and header.
+            // (Linux only; elsewhere launching behaves as before.)
+            game = host.OpenFile(idOrPath)?.Game
+                   ?? throw new InvalidOperationException($"No emulator in Scanline plays {Path.GetFileName(Path.GetFullPath(idOrPath).TrimEnd('/'))} ({Path.GetFullPath(idOrPath)}).");
+        }
+        else
+        {
+            game = host.FindGame(idOrPath) ?? throw new InvalidOperationException($"Game not found: {idOrPath} (run `scanline scan`?)");
+        }
+        if (OperatingSystem.IsLinux() && host.CheckReady(game) is { Ready: false } ready)
+        {
+            throw new InvalidOperationException($"{game.Base.Title} can't start: {string.Join(" ", ready.Blocking)}");
+        }
         var plan = host.PlanLaunch(game);
         var launcher = new ProcessLauncher(Console.WriteLine);
         host.MarkPlayed(game);
@@ -100,6 +118,13 @@ internal static class Cli
         var games = host.Rescan();
         Console.WriteLine($"{games.Count} games");
         return ListLibrary(host);
+    }
+
+    /// <summary>The cached library as JSON for other tools. No scan, no network.</summary>
+    private static int LibraryJson(AppHost host)
+    {
+        Console.WriteLine(host.LibraryJson());
+        return 0;
     }
 
     private static int ListLibrary(AppHost host)

@@ -242,7 +242,7 @@ public sealed class Pcsx2Backend : IEmulatorBackend, ILibraryScanner, ILaunchPla
     public IReadOnlyList<SystemFileStatus> Status() =>
     [
         new SystemFileStatus("PS2 BIOS", BiosInstalled,
-            BiosInstalled ? $"Using {Path.GetFileName(BiosPath)}." : "Needed to play. Use a BIOS dumped from your own PS2; Scanline never downloads it."),
+            BiosInstalled ? $"Using {Path.GetFileName(BiosPath)}." : "Needed to play. Use a BIOS dumped from your own PS2; Scanline never downloads it.", SystemFileNeed.Required),
     ];
 
     /// <summary>Checks a PS2 BIOS dump (its ROMDIR table, with the RESET entry first).</summary>

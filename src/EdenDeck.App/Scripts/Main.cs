@@ -116,6 +116,27 @@ public partial class Main : Control
         {
             AppLog.Error("startup: " + startupError);
         }
+        // Opened with a game file (desktop double-click): a Scanline that already runs takes it.
+        var openPath = OpenedPathArg();
+        if (host != null && !ToolRun())
+        {
+            _openRequests = new OpenRequests(host.Paths.Runtime);
+            try
+            {
+                if (openPath != null && _openRequests.HandOff(openPath))
+                {
+                    AppLog.Info($"open file: handed {openPath} to the running Scanline");
+                    _openRequests = null;
+                    GetTree().Quit();
+                    return;
+                }
+                _openRequests.Register();
+            }
+            catch (Exception oe) when (oe is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Warn($"open file: single-window check failed: {oe.Message}");
+            }
+        }
         var startTheme = host?.Settings.Theme ?? "dark";
         AppLog.Info($"theme {startTheme}, window {DisplayServer.WindowGetSize()}, pads: {string.Join(", ", Input.GetConnectedJoypads().Select(Input.GetJoyName))}");
         UiTheme.Use(startTheme, host?.Settings.Accents.GetValueOrDefault(startTheme));
@@ -242,7 +263,12 @@ public partial class Main : Control
         }
         else
         {
-            if (!ShowWhatsNew() && Host is { Settings.CheckForUpdates: true, Updater.CanSelfUpdate: true })
+            if (openPath != null)
+            {
+                // Straight into the game; "what's new" waits for the next normal start.
+                Callable.From(() => OpenGameFile(openPath)).CallDeferred();
+            }
+            else if (!ShowWhatsNew() && Host is { Settings.CheckForUpdates: true, Updater.CanSelfUpdate: true })
             {
                 CheckForAppUpdate(silent: true);
             }
@@ -576,7 +602,7 @@ public partial class Main : Control
     public void RestartApp(params string[] extra)
     {
         AppLog.Info($"restart ({string.Join(' ', extra)})");
-        var user = OS.GetCmdlineUserArgs().Where(a => !a.StartsWith("--open=", StringComparison.Ordinal)).Concat(extra).ToList();
+        var user = RestartArgs().Where(a => !a.StartsWith("--open=", StringComparison.Ordinal)).Concat(extra).ToList();
         var args = OS.GetCmdlineArgs().ToList();
         if (user.Count > 0)
         {
@@ -591,7 +617,7 @@ public partial class Main : Control
     {
         try
         {
-            AppUpdater.Relaunch(exe, OS.GetCmdlineUserArgs());
+            AppUpdater.Relaunch(exe, RestartArgs());
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
         {
@@ -607,6 +633,7 @@ public partial class Main : Control
     /// </summary>
     public override void _ExitTree()
     {
+        _openRequests?.Unregister();
         Theme = null;
         EdenDeck.App.Ui.Poly.Ps1.ReleaseShared();
         EdenDeck.App.Ui.Poly.CartStage.ReleaseShared();
@@ -725,6 +752,16 @@ public partial class Main : Control
         {
             WatchCloseChord(delta);
         }
+        else if (_openRequests != null && (_openPollAt += delta) >= 0.5)
+        {
+            // A game file opened from the desktop while Scanline runs (waits while a game is running).
+            _openPollAt = 0;
+            if (TakeOpenRequest() is { } path)
+            {
+                DisplayServer.WindowMoveToForeground();
+                OpenGameFile(path);
+            }
+        }
         if (!GameRunning && _appFocused)
         {
             TouchScroll.Process(delta);
@@ -778,7 +815,7 @@ public partial class Main : Control
     private static string Describe(Control? c) =>
         c == null ? "none" : $"{c.GetType().Name} '{(c is Button b ? b.Text : c.TooltipText).Split('\n')[0]}'";
 
-    private void SwitchTab(int index)
+    private void SwitchTab(int index, Screen? start = null)
     {
         AppLog.Info($"tab -> {TabNames[index]}");
         if (index != _tab)
@@ -800,7 +837,7 @@ public partial class Main : Control
             }
         }
         _stack.Clear();
-        var screen = TabFactories[index]();
+        var screen = start ?? TabFactories[index]();
         _stack.Add(screen);
         _content.AddChild(screen);
         if (dir != 0)
@@ -1090,7 +1127,7 @@ public partial class Main : Control
     }
 
     /// <summary>Applies the game's settings and runs it. The app goes idle until Eden exits.</summary>
-    public void Launch(LibraryGame game)
+    public void Launch(LibraryGame game, Action? afterPlay = null)
     {
         if (Host == null || GameRunning)
         {
@@ -1116,7 +1153,7 @@ public partial class Main : Control
         Host.MarkPlayed(game);
         Feedback.Play(Cue.Launch);
         var notes = controllerNote != null ? plan.Notes.Prepend(controllerNote).ToList() : plan.Notes;
-        RunEden(game.Base.Title, plan, notes, null, game);
+        RunEden(game.Base.Title, plan, notes, afterPlay, game);
     }
 
     /// <summary>Opens Eden's own window for anything Scanline doesn't cover; re-reads Eden's config after.</summary>
@@ -1395,6 +1432,7 @@ public partial class Main : Control
         if (game != null && (code != 0 || seconds < failedStart))
         {
             ShowEdenExit(game, code, seconds, log);
+            return;  // a failed start: nothing to follow up (such as offering to add the folder)
         }
         else if (code != 0)
         {

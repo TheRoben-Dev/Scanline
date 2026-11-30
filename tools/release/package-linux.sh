@@ -7,6 +7,9 @@
 #   Scanline/Scanline.x86_64                     the app (Godot export, .NET bundled)
 #   Scanline/data_EdenDeck.App_linuxbsd_x86_64/  its managed assemblies
 #   Scanline/scanline                            headless launcher (Steam shortcuts)
+#   Scanline/scanline-app                        desktop launcher: `scanline-app [game file]`
+#   Scanline/scanline.desktop                    menu entry, Exec=scanline-app %f, MimeType = game files
+#   Scanline/scanline-mime.xml                   shared-mime-info for .nsp/.xci/.nsz/.xcz/.nro/.chd/.zso/.pbp/.xiso
 #   Scanline/EdenDeck.x86_64, Scanline/edendeck  links to the above: the app's old name, so Steam
 #                                                shortcuts made before the rename keep working
 #   Scanline/vulkan/                             VK_LAYER_SCANLINE_overlay + manifest (relative path)
@@ -31,6 +34,8 @@ cp -a "$EXPORT"/. "$APP/"
 rm -f "$APP"/scanline "$APP"/edendeck "$APP"/*.pdb
 test -x "$APP/Scanline.x86_64"
 install -m 755 "$CLI" "$APP/scanline"
+install -m 755 "$ROOT/tools/release/scanline-app" "$APP/scanline-app"
+install -m 644 "$ROOT/tools/release/scanline.desktop" "$ROOT/tools/release/scanline-mime.xml" "$APP/"
 ln -s Scanline.x86_64 "$APP/EdenDeck.x86_64"
 ln -s scanline "$APP/edendeck"
 install -m 755 "$LAYER/libVkLayer_SCANLINE_overlay.so" "$APP/vulkan/"
@@ -54,6 +59,7 @@ Scanline $VERSION (Linux x86_64)
 
 Run:      ./Scanline.x86_64            (add -- --windowed to run in a window)
 Launcher: ./scanline help              (used by per-game Steam shortcuts; ./edendeck still works)
+Open a game file: ./scanline-app <file> (install.sh registers it, so double-clicking a game file works)
 
 vulkan/lsfg-vk/ holds lsfg-vk (GPL-3.0), used for frame generation when you don't have
 lsfg-vk installed yourself. See vulkan/lsfg-vk/SOURCE.txt for its source.

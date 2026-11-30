@@ -1,0 +1,6 @@
+#!/bin/sh
+# Desktop launcher for Scanline: `scanline-app [game file]` starts the app and, with a file, plays it
+# (the desktop entry runs this for a double-clicked game). If Scanline is already open, the file goes
+# to that window instead. Everything after Godot's `--` reaches the app.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/Scanline.x86_64" -- "$@"

@@ -74,7 +74,7 @@ public sealed record AppSettings
 /// Composition root shared by the Godot UI and the headless CLI (`scanline launch`), so a game
 /// started from a Steam shortcut goes through exactly the same code as one started in the UI.
 /// </summary>
-public sealed class AppHost
+public sealed partial class AppHost
 {
     private static readonly JsonSerializerOptions Json = new()
     {

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  File types Scanline opens that freedesktop.org's shared-mime-info doesn't define (or only defines
+  in newer versions). Installed to ~/.local/share/mime/packages/scanline.xml by install.sh.
+  The Switch names match the ones yuzu-family emulators (Eden included) register, so they share them.
+  GB/GBC/GBA, DS, .cue, .iso and .cso already have freedesktop types; .chd is repeated here for
+  systems whose shared-mime-info predates application/x-mame-chd.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-nx-nsp">
+    <comment>Nintendo Switch package</comment>
+    <generic-icon name="application-x-executable"/>
+    <magic priority="50"><match type="string" offset="0" value="PFS0"/></magic>
+    <glob pattern="*.nsp"/>
+  </mime-type>
+  <mime-type type="application/x-nx-nsz">
+    <comment>Nintendo Switch package (compressed)</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.nsz"/>
+  </mime-type>
+  <mime-type type="application/x-nx-xci">
+    <comment>Nintendo Switch cartridge image</comment>
+    <generic-icon name="application-x-executable"/>
+    <magic priority="50"><match type="string" offset="256" value="HEAD"/></magic>
+    <glob pattern="*.xci"/>
+  </mime-type>
+  <mime-type type="application/x-nx-xcz">
+    <comment>Nintendo Switch cartridge image (compressed)</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.xcz"/>
+  </mime-type>
+  <mime-type type="application/x-nx-nro">
+    <comment>Nintendo Switch homebrew</comment>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.nro"/>
+  </mime-type>
+  <mime-type type="application/x-mame-chd">
+    <comment>MAME compressed hard disk image</comment>
+    <generic-icon name="media-optical"/>
+    <magic priority="50"><match type="string" offset="0" value="MComprHD"/></magic>
+    <glob pattern="*.chd"/>
+  </mime-type>
+  <mime-type type="application/x-zso">
+    <comment>Compressed PlayStation 2 disc image (ZSO)</comment>
+    <generic-icon name="media-optical"/>
+    <magic priority="50"><match type="string" offset="0" value="ZISO"/></magic>
+    <glob pattern="*.zso"/>
+  </mime-type>
+  <mime-type type="application/x-pbp">
+    <comment>PlayStation eboot (PBP)</comment>
+    <generic-icon name="media-optical"/>
+    <magic priority="50"><match type="string" offset="0" value="\0PBP"/></magic>
+    <glob pattern="*.pbp"/>
+  </mime-type>
+  <mime-type type="application/x-xbox-iso">
+    <comment>Xbox disc image</comment>
+    <generic-icon name="media-optical"/>
+    <glob pattern="*.xiso"/>
+  </mime-type>
+</mime-info>

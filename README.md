@@ -223,7 +223,29 @@ On SteamOS, Bazzite or any x86_64 Linux, open a terminal in Desktop Mode and run
 curl -fsSL https://github.com/TheRoben-Dev/Scanline/releases/latest/download/install.sh | bash
 ```
 
-This installs to `~/Applications/Scanline` (no root), adds a menu entry, and puts the `scanline` launcher on your PATH.
+This installs to `~/Applications/Scanline` (no root), adds a menu entry, registers the game file types, and puts the `scanline` and `scanline-app` launchers on your PATH.
+
+**Open game files from the desktop.** Double-click a game file in Dolphin (or any file manager), or right-click it → *Open With → Scanline*. It plays whether or not it's in your library: Scanline identifies the system from the file's extension and header, like the library scan, and uses that system's default settings. A missing emulator, keys, firmware or BIOS is explained in the controller UI with a button to fix it under *Emulators* (Scanline never downloads them). Afterwards Scanline offers to add the game's folder to your library. If Scanline is already open, the file goes to that window. Where another app is the default for a type (an archive tool for `.iso`, say), choose Scanline once under *Open With → Other Application* and tick *Remember*.
+
+| Files | System | MIME type |
+|---|---|---|
+| `.nsp` `.nsz` `.xci` `.xcz` `.nro` | Switch (Eden) | `application/x-nx-nsp`, `-nsz`, `-xci`, `-xcz`, `-nro` (Scanline's) |
+| `.gb` `.gbc` `.gba` | Game Boy, Color, Advance (mGBA) | freedesktop's `application/x-gameboy-rom`, `x-gameboy-color-rom`, `x-gba-rom` |
+| `.nds` | Nintendo DS (melonDS) | freedesktop's `application/x-nintendo-ds-rom` |
+| `.iso` `.cue` `.chd` `.cso` `.zso` `.pbp` | PS1 (DuckStation), PS2 (PCSX2) | `application/vnd.efi.iso` (`x-cd-image`), `x-cue`, `x-compressed-iso`; `x-mame-chd`, `x-zso`, `x-pbp` (Scanline's) |
+| `.iso` | PS3 disc (RPCS3) | `application/vnd.efi.iso` |
+| `.iso` `.xiso` | Xbox (xemu) | `application/vnd.efi.iso`, `application/x-xbox-iso` (Scanline's) |
+
+The release ships `scanline.desktop` (`Exec=scanline-app %f`) and `scanline-mime.xml` (shared-mime-info for the types freedesktop doesn't define); `install.sh` copies them to `~/.local/share/applications` and `~/.local/share/mime/packages`, pointing `Exec` at the install folder because the desktop session's PATH may not include `~/.local/bin`. The app keeps them current after in-app updates. GBA `.zip` files aren't registered (that would claim every zip) and PS3 folder games aren't single files; both still work with `scanline launch <path>` (a PS3 game folder or its `EBOOT.BIN`).
+
+**From a terminal:**
+
+```sh
+scanline launch ~/Downloads/"Some Game.gba"   # any game file, in the library or not
+scanline library --json                       # [{ "id", "title", "system", "path", "updates", "dlc", "lastPlayed" }]
+```
+
+`scanline launch <file>` exits non-zero with one line naming the file when no emulator plays it, or saying what's missing. `scanline library --json` reads the cached library (run `scanline scan` to refresh it); no UI, no network. `lastPlayed` is ISO 8601 or `null`.
 
 **Updates (0.2.0 and later) install from inside the app.** Scanline checks GitHub Releases at startup and offers *Update and restart*; you can also check from *Settings → Updates*. The download is checksum-verified, your games, keys and settings are never touched, and the previous version is kept so you can roll back from the same screen. The version you're running shows in the top-right corner. Re-running the install command also works.
 

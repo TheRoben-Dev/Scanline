@@ -51,6 +51,10 @@ public static class InstallMigration
         if (home != null && File.Exists(Path.Combine(dir, "Scanline.x86_64")))
         {
             RenameShortcuts(home, dir);
+            if (relaunch == null)
+            {
+                DesktopIntegration.Ensure(dir, home);  // opening game files from the desktop
+            }
         }
         return relaunch;
     }
