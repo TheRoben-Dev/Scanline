@@ -263,11 +263,11 @@ public sealed class XemuBackend : IEmulatorBackend, ILibraryScanner, ILaunchPlan
         return
         [
             new SystemFileStatus("MCPX boot ROM", FileOk(t.Get(BootRomKey)),
-                FileOk(t.Get(BootRomKey)) ? $"Using {Name(BootRomKey)}." : "Needed to play. The 512-byte boot ROM dumped from your own Xbox; Scanline never downloads it."),
+                FileOk(t.Get(BootRomKey)) ? $"Using {Name(BootRomKey)}." : "Needed to play. The 512-byte boot ROM dumped from your own Xbox; Scanline never downloads it.", SystemFileNeed.Required),
             new SystemFileStatus("Flash BIOS", FileOk(t.Get(FlashKey)),
-                FileOk(t.Get(FlashKey)) ? $"Using {Name(FlashKey)}." : "Needed to play. The BIOS dumped from your own Xbox (256 KB or 1 MB)."),
+                FileOk(t.Get(FlashKey)) ? $"Using {Name(FlashKey)}." : "Needed to play. The BIOS dumped from your own Xbox (256 KB or 1 MB).", SystemFileNeed.Required),
             new SystemFileStatus("Hard disk", FileOk(t.Get(HddKey)),
-                FileOk(t.Get(HddKey)) ? $"Using {t.Get(HddKey)}. Every game's saves are kept on it." : "Needed for saves. An Xbox hard disk image (.qcow2), such as one made from your own console."),
+                FileOk(t.Get(HddKey)) ? $"Using {t.Get(HddKey)}. Every game's saves are kept on it." : "Needed for saves. An Xbox hard disk image (.qcow2), such as one made from your own console.", SystemFileNeed.Recommended),
         ];
     }
 

@@ -3,6 +3,14 @@
 Written for players. The app shows this under Settings → Updates → Changelog, and shows
 "What's new" once after each update. Each release's GitHub notes start with its section.
 
+## 0.14.0
+- **Double-click a game file to play it.** In Desktop Mode, game files open with Scanline from Dolphin or any file manager (or right-click → Open With → Scanline), whether or not they're in your library: Switch (.nsp, .xci, .nsz, .xcz, .nro), Game Boy, Game Boy Color and Game Boy Advance, DS, PlayStation 1 and 2 discs (.iso, .cue, .chd, .cso, .zso, .pbp), PS3 discs (.iso) and Xbox (.iso, .xiso). Scanline works out the system from the file itself, like the library scan, and starts it with that system's usual settings.
+- If something is missing, Scanline says so in its own controller-friendly screen instead of failing silently: the emulator isn't installed yet, or your keys, firmware or BIOS aren't set up, with a button straight to the right place under Emulators. Scanline still never downloads keys, firmware, BIOS files or games.
+- After playing a game from outside your library, Scanline offers to add its folder to the library.
+- Already have Scanline open? The game goes to that window instead of starting a second copy.
+- For tinkerers: `scanline launch <file>` plays any game file from a terminal (a file no emulator plays fails with one line naming it), and `scanline library --json` lists your library for other tools (id, title, system, path, number of updates and DLC, last played). Linux only; nothing changes on Windows.
+- The menu entry and file types are set up by the installer, and by this update on first start.
+
 ## 0.13.3
 - **A controller plugged into your Steam Deck's dock is player 1 now.** Steam lists the Deck's own controls first, so on a TV games could ignore the controller in your hands (BOTW was unplayable). Before each game Scanline now looks at what's connected and sets the emulator up itself: the controllers you plugged in or paired are player 1, 2, 3 and so on, in the order they connected, and the Deck's own controls are player 1 only when nothing else is connected. Unplug the controller and the Deck's controls take over again on the next launch.
 - This works for every system: Switch (up to 8 players), PS3 (up to 7), PS2 and PS1 (2 players), GBA and DS (1 player). Steam shortcuts do the same. Your button choices from Settings → Buttons follow player 1 to whichever controller it is, and player 2 gets the same buttons. A controller you set up yourself in the emulator is still left alone.

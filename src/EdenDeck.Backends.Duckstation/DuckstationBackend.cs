@@ -246,7 +246,7 @@ public sealed class DuckstationBackend : IEmulatorBackend, ILibraryScanner, ILau
                     0 => "Needed to play. Use a BIOS dumped from your own PS1 (or PS2); Scanline never downloads it.",
                     1 => $"Using {Path.GetFileName(files[0])}.",
                     _ => $"{files.Count} BIOS files; DuckStation picks the one matching each game's region.",
-                }),
+                }, SystemFileNeed.Required),
         ];
     }
 

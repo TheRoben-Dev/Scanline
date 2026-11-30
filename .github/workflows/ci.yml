@@ -31,6 +31,11 @@ jobs:
         run: dotnet build EdenDeck.sln -c Release
       - name: Test
         run: dotnet test EdenDeck.sln -c Release --no-build --logger "console;verbosity=normal"
+      - name: Desktop entry and game file types (shared-mime-info + GIO)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils shared-mime-info libglib2.0-bin
+          tools/release/check-desktop.sh
 
   app:
     name: Godot app (import, UI smoke test, Linux export)
@@ -101,6 +106,11 @@ jobs:
           dotnet publish src/EdenDeck.Cli -c Release -r linux-x64 --self-contained \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o build/godot
           build/godot/scanline --help
+          # Any file: one that no emulator plays fails with one line naming it; the JSON library is an array.
+          echo "not a game" > "$RUNNER_TEMP/notes.txt"
+          ! build/godot/scanline launch "$RUNNER_TEMP/notes.txt" 2> launch.err
+          test "$(wc -l < launch.err)" -eq 1 && grep -q 'notes.txt' launch.err
+          build/godot/scanline library --json | python3 -c "import json, sys; assert isinstance(json.load(sys.stdin), list)"
 
       - name: UI smoke test (exported build)
         run: tools/smoke/run-ui-smoke.sh build/godot/Scanline.x86_64 "${{ runner.temp }}/shots"

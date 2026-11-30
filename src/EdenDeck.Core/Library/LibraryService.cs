@@ -93,6 +93,67 @@ public sealed class LibraryService
         return Group(entries);
     }
 
+    /// <summary>
+    /// Works out which system one file (or PS3 game folder) belongs to, the way the scan does: every
+    /// backend that takes the extension reads its header, first match wins (.iso is PS1, PS2, PS3 or
+    /// Xbox). A file without a known extension is sniffed for magic bytes and, since emulators go by
+    /// the extension, read (and later launched) through a link in <paramref name="linkDir"/> named
+    /// with the right one. Null when no backend plays it.
+    /// </summary>
+    public GameEntry? Identify(string path, string linkDir)
+    {
+        path = Path.GetFullPath(path);
+        if (Directory.Exists(path))
+        {
+            // A PS3 game folder: <game>/PS3_GAME/PARAM.SFO (disc) or <game>/PARAM.SFO (PSN).
+            return new[] { Path.Combine(path, "PS3_GAME", "PARAM.SFO"), Path.Combine(path, "PARAM.SFO") }
+                .Where(File.Exists).Select(f => Identify(f, linkDir)).FirstOrDefault(e => e != null);
+        }
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+        if (Path.GetFileName(path).Equals("EBOOT.BIN", StringComparison.OrdinalIgnoreCase))
+        {
+            // <game>/PS3_GAME/USRDIR/EBOOT.BIN or <game>/USRDIR/EBOOT.BIN: the game is a folder above.
+            var usrdir = Path.GetDirectoryName(path);
+            var up1 = usrdir == null ? null : Path.GetDirectoryName(usrdir);
+            var up2 = up1 == null ? null : Path.GetDirectoryName(up1);
+            return new[] { up2, up1 }.Where(d => d != null).Select(d => Identify(d!, linkDir)).FirstOrDefault(e => e != null);
+        }
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var candidates = _backends.Where(b => b.FileExtensions.Contains(ext)).ToList();
+        if (candidates.Count > 0)
+        {
+            return candidates.Select(b => SafeRead(b, path)).FirstOrDefault(e => e != null);
+        }
+        foreach (var b in _backends)
+        {
+            string? real;
+            try
+            {
+                real = b.Library.DetectExtension(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+            if (real is not { Length: > 1 } || !b.FileExtensions.Contains(real))
+            {
+                continue;
+            }
+            Directory.CreateDirectory(linkDir);
+            var link = Path.Combine(linkDir, Path.GetFileName(path) + real);
+            if (File.Exists(link) || new FileInfo(link).LinkTarget != null)
+            {
+                File.Delete(link);
+            }
+            File.CreateSymbolicLink(link, path);
+            return SafeRead(b, link);
+        }
+        return null;
+    }
+
     /// <summary>A big, settled file with no known extension: ask each backend what its bytes are.</summary>
     private MisnamedFile? Sniff(string file, DateTime cutoff)
     {

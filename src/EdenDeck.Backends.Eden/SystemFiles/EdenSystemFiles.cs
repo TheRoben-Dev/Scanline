@@ -24,9 +24,9 @@ public sealed class EdenSystemFiles : ISystemFiles
         var fwCount = Directory.Exists(p.FirmwareDir) ? Directory.EnumerateFiles(p.FirmwareDir, "*.nca", SearchOption.AllDirectories).Count() : 0;
         return
         [
-            new("prod.keys", File.Exists(prod), File.Exists(prod) ? prod : "Missing. Import your own prod.keys."),
+            new("prod.keys", File.Exists(prod), File.Exists(prod) ? prod : "Missing. Import your own prod.keys.", SystemFileNeed.Required),
             new("title.keys", File.Exists(title), File.Exists(title) ? title : "Optional."),
-            new("firmware", fwCount > 0, fwCount > 0 ? $"{fwCount} files in {p.FirmwareDir}" : "Missing. Import your own firmware files."),
+            new("firmware", fwCount > 0, fwCount > 0 ? $"{fwCount} files in {p.FirmwareDir}" : "Missing. Import your own firmware files.", SystemFileNeed.Recommended),
         ];
     }
 

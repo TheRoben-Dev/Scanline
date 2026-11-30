@@ -4,8 +4,12 @@
 #   curl -fsSL https://github.com/TheRoben-Dev/Scanline/releases/latest/download/install.sh | bash
 #
 # Installs the latest release to ~/Applications/Scanline (no root, nothing system-wide), adds a
-# menu entry and puts the `scanline` launcher on your PATH. Re-run it to update. To uninstall:
-#   rm -rf ~/Applications/Scanline ~/.local/share/applications/scanline.desktop ~/.local/bin/scanline
+# menu entry that also opens game files (double-click one in Dolphin or Files), registers the game
+# file types and puts the `scanline` and `scanline-app` launchers on your PATH. Re-run it to update.
+# To uninstall:
+#   rm -rf ~/Applications/Scanline ~/.local/share/applications/scanline.desktop \
+#     ~/.local/share/mime/packages/scanline.xml ~/.local/bin/scanline ~/.local/bin/scanline-app
+#   update-mime-database ~/.local/share/mime
 # Your Scanline settings (~/.config/scanline) and Eden's own data are never touched.
 #
 # Scanline used to be called Eden Deck. An install in ~/Applications/EdenDeck is moved to the new
@@ -18,6 +22,7 @@ BASE="${SCANLINE_RELEASE_URL:-${EDENDECK_RELEASE_URL:-https://github.com/$REPO/r
 DEST="${SCANLINE_INSTALL_DIR:-$HOME/Applications/Scanline}"
 LEGACY="$HOME/Applications/EdenDeck"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+MIME="${XDG_DATA_HOME:-$HOME/.local/share}/mime"
 BIN="$HOME/.local/bin"
 
 [ "$(uname -m)" = "x86_64" ] || { echo "Scanline needs an x86_64 system." >&2; exit 1; }
@@ -63,22 +68,22 @@ rm -rf "$LEGACY.previous"
 mkdir -p "$APPS" "$BIN"
 ln -sf "$DEST/scanline" "$BIN/scanline"
 ln -sf "$DEST/scanline" "$BIN/edendeck"
+ln -sf "$DEST/scanline-app" "$BIN/scanline-app"
 rm -f "$APPS/edendeck.desktop"
-cat > "$APPS/scanline.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=Scanline
-Comment=Controller-first frontend for the Eden emulator
-Exec="$DEST/Scanline.x86_64"
-Icon=$DEST/scanline.svg
-Terminal=false
-Categories=Game;Emulator;
-DESKTOP
+# The shipped entry runs `scanline-app %f`; the desktop session's PATH may not include ~/.local/bin,
+# so the installed copy points into the install folder (the app keeps it the same after updates).
+sed -e "s|^Exec=scanline-app|Exec=\"$DEST/scanline-app\"|" -e "s|^Icon=scanline\$|Icon=$DEST/scanline.svg|" \
+  "$DEST/scanline.desktop" > "$APPS/scanline.desktop"
+# File types freedesktop doesn't define (.nsp, .xci, .nsz, .xcz, .nro, .zso, .pbp, .xiso; .chd for old systems).
+mkdir -p "$MIME/packages"
+install -m 644 "$DEST/scanline-mime.xml" "$MIME/packages/scanline.xml"
+command -v update-mime-database >/dev/null && update-mime-database "$MIME" >/dev/null 2>&1 || true
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" >/dev/null 2>&1 || true
 
 echo
 echo "Installed Scanline $(sed -n 's/^Scanline \([^ ]*\).*/\1/p' "$DEST/README.txt" | head -1) to $DEST"
 echo "Start it from your app menu, or run: $DEST/Scanline.x86_64"
+echo "Game files open with Scanline too: double-click one, or right-click > Open With > Scanline."
 echo
 echo "Controller: start Scanline from Steam. In Steam: Games > Add a Non-Steam Game to My Library >"
 echo "tick Scanline > Add Selected Programs. Launched outside Steam, Steam's desktop layout turns your"
