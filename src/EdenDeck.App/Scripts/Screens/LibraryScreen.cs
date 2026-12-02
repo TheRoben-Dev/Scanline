@@ -187,7 +187,11 @@ public partial class LibraryScreen : Screen
             b.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
         }
         b.SetMeta(FocusHighlight.OwnFocus, true);
-        var cart = new Cartridge(g.Base.Title, Monogram(g.Base.Title), extras.Count > 0 ? string.Join("  ·  ", extras) : null) { TitleOnly = UiTheme.Poly3D };
+        var cart = new Cartridge(g.Base.Title, Monogram(g.Base.Title), extras.Count > 0 ? string.Join("  ·  ", extras) : null)
+        {
+            TitleOnly = UiTheme.Poly3D,
+            Code = string.IsNullOrEmpty(g.Base.TitleId) ? null : g.Base.TitleId,
+        };
         cart.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         b.AddChild(cart);
         _carts.Add(cart);

@@ -86,9 +86,12 @@ public partial class GamePage : Screen
             MouseFilter = MouseFilterEnum.Stop,
         };
         var cardBox = UiTheme.Box(UiTheme.Panel, 1, 22, UiTheme.Line);
-        cardBox.ShadowColor = new Color(0, 0, 0, 0.55f);
-        cardBox.ShadowSize = 28;
-        cardBox.ShadowOffset = new Vector2(0, 10);
+        if (!UiTheme.Dossier)
+        {
+            cardBox.ShadowColor = new Color(0, 0, 0, 0.55f);
+            cardBox.ShadowSize = 28;
+            cardBox.ShadowOffset = new Vector2(0, 10);
+        }
         cardBox.ContentMarginLeft = cardBox.ContentMarginRight = 30;
         cardBox.ContentMarginTop = cardBox.ContentMarginBottom = 26;
         _card.AddThemeStyleboxOverride("panel", cardBox);
@@ -96,6 +99,10 @@ public partial class GamePage : Screen
         var split = new HBoxContainer();
         split.AddThemeConstantOverride("separation", 36);
         _card.AddChild(split);
+        if (UiTheme.Dossier)
+        {
+            _card.AddChild(new CornerMarks());
+        }
 
         // Left: what the game is.
         var info = Column(8);
@@ -105,7 +112,10 @@ public partial class GamePage : Screen
         split.AddChild(info);
         Control cart = UiTheme.Poly3D
             ? new EdenDeck.App.Ui.Poly.CartStage(_game.Base.Title)
-            : new Cartridge(_game.Base.Title, LibraryScreen.Monogram(_game.Base.Title), large: true);
+            : new Cartridge(_game.Base.Title, LibraryScreen.Monogram(_game.Base.Title), large: true)
+            {
+                Code = string.IsNullOrEmpty(_game.Base.TitleId) ? null : _game.Base.TitleId,
+            };
         cart.CustomMinimumSize = new Vector2(220, 300);
         cart.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         info.AddChild(cart);
@@ -123,7 +133,19 @@ public partial class GamePage : Screen
         {
             var l = UiTheme.Label(f, UiTheme.SmallSize + 1, UiTheme.Dim);
             l.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            if (UiTheme.Dossier)
+            {
+                l.AddThemeFontOverride("font", Dossier.Mono(0));
+                l.AddThemeFontSizeOverride("font_size", UiTheme.SmallSize - 1);
+            }
             info.AddChild(l);
+        }
+        if (UiTheme.Dossier)
+        {
+            // The game on record: a barcode that scans to its id.
+            var id = string.IsNullOrEmpty(b.TitleId) ? _game.GameId : b.TitleId;
+            info.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+            info.AddChild(new Barcode(Dossier.FitCode128(id.ToUpperInvariant(), 296), 26));
         }
         // Whether Eden will actually load the update / DLC that was found (its own add-on switches included).
         foreach (var a in isEden ? Try(() => Host.Eden.AddOnStatus(_game, Profile.LoadAddOns).ToList(), [], "update/DLC status", info) : [])
@@ -152,15 +174,23 @@ public partial class GamePage : Screen
         _play.AddThemeFontSizeOverride("font_size", 24);
         _play.CustomMinimumSize = new Vector2(0, 64);
         // Primary action stands out: filled with the accent colour.
-        _play.AddThemeStyleboxOverride("normal", UiTheme.Box(UiTheme.Accent.Darkened(0.25f), 0, 12));
-        _play.AddThemeStyleboxOverride("hover", UiTheme.Box(UiTheme.Accent.Darkened(0.15f), 0, 12));
-        _play.AddThemeStyleboxOverride("pressed", UiTheme.Box(UiTheme.Accent.Darkened(0.45f), 0, 12));
+        // The dossier inverts it instead: paper on ink (its accent is kept for signal marks).
+        var playFill = UiTheme.Dossier ? UiTheme.Text : UiTheme.Accent;
+        _play.AddThemeStyleboxOverride("normal", UiTheme.Box(UiTheme.Dossier ? playFill : playFill.Darkened(0.25f), 0, 12));
+        _play.AddThemeStyleboxOverride("hover", UiTheme.Box(UiTheme.Dossier ? playFill : playFill.Darkened(0.15f), 0, 12));
+        _play.AddThemeStyleboxOverride("pressed", UiTheme.Box(playFill.Darkened(UiTheme.Dossier ? 0.2f : 0.45f), 0, 12));
         var playFocus = UiTheme.Focus();
         playFocus.BorderColor = UiTheme.Text;
+        if (UiTheme.Dossier)
+        {
+            // Paper button: the 2 px frame stands off it by a hairline gap.
+            playFocus.BgColor = Colors.Transparent;
+            playFocus.SetExpandMarginAll(5);
+        }
         _play.AddThemeStyleboxOverride("focus", playFocus);
         // The shared focus ring glides onto Play and fades: Play's own filled style takes over.
         _play.SetMeta(FocusHighlight.OwnFocus, true);
-        if (UiTheme.Accent.Luminance > 0.5f || UiTheme.Spec.Light)
+        if (UiTheme.Accent.Luminance > 0.5f || UiTheme.Spec.Light || UiTheme.Dossier)
         {
             _play.AddThemeColorOverride("font_color", UiTheme.Bg);
             _play.AddThemeColorOverride("font_focus_color", UiTheme.Bg);

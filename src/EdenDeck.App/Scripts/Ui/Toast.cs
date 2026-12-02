@@ -13,6 +13,12 @@ public partial class Toast : PanelContainer
         MouseFilter = MouseFilterEnum.Ignore;
         _label = UiTheme.Label("", wrap: true);
         _label.HorizontalAlignment = HorizontalAlignment.Center;
+        if (UiTheme.Dossier)
+        {
+            // One-line status sentences are set in the italic serif.
+            _label.AddThemeFontOverride("font", Dossier.Italic);
+            _label.AddThemeFontSizeOverride("font_size", 25);
+        }
         AddChild(_label);
         Modulate = Colors.Transparent;
         SetAnchorsPreset(LayoutPreset.CenterBottom);
@@ -36,7 +42,9 @@ public partial class Toast : PanelContainer
     public void Show(string text, Color? color = null)
     {
         _label.Text = text;
-        AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.PanelHi, 2, 12, color ?? UiTheme.Accent));
+        AddThemeStyleboxOverride("panel", UiTheme.Dossier
+            ? UiTheme.Box(UiTheme.PanelHi, 1, 12, color ?? UiTheme.Line)
+            : UiTheme.Box(UiTheme.PanelHi, 2, 12, color ?? UiTheme.Accent));
         _tween?.Kill();
         _tween = CreateTween().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         if (Anim.Enabled)

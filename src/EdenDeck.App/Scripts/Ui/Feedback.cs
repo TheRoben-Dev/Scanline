@@ -123,6 +123,8 @@ public partial class Feedback : Node
         "terminal" or "brick" or "pocket" => new Palette(Wave.Square, Pitch: 1.0f, Decay: 0.8f),
         "sixteen" => new Palette(Wave.Square, Detune: 0.004f, Pitch: 1.12f),
         "nightgrid" => new Palette(Wave.Saw, Detune: 0.008f, Pitch: 0.9f),
+        // Dossier: short, clean sine clicks a little higher up, like a relay on a recorder.
+        "photon" => new Palette(Wave.Sine, Pitch: 1.18f, Decay: 0.7f),
         "polygon" or "cdera" => new Palette(Wave.Triangle, Echo: 0.35f, Pitch: 0.95f, Decay: 1.3f),
         _ => new Palette(Wave.Sine, Pitch: 1f),
     };

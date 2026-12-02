@@ -20,6 +20,7 @@ public partial class Stepper : Button
     private readonly Label _left;
     private readonly Label _right;
     private readonly Control _valueBox;
+    private readonly HBoxContainer _row;
     private readonly Label _detail;
     private readonly List<(string Value, string Label)> _options;
     private readonly string _help;
@@ -58,7 +59,7 @@ public partial class Stepper : Button
         FocusMode = FocusModeEnum.All;
         ClipContents = true;
 
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var row = _row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
         row.OffsetLeft = 18;
         row.OffsetRight = -18;
@@ -71,6 +72,16 @@ public partial class Stepper : Button
         _left = Arrow("‹");
         _right = Arrow("›");
         _value = UiTheme.Label("", color: UiTheme.AccentText);
+        if (UiTheme.Dossier)
+        {
+            // Values are data: mono, like a record ("Red per view ...... max 3 marks").
+            _value.AddThemeFontOverride("font", Dossier.Mono(0));
+            _value.AddThemeFontSizeOverride("font_size", UiTheme.FontSize - 2);
+            _left.AddThemeColorOverride("font_color", UiTheme.Dim);
+            _right.AddThemeColorOverride("font_color", UiTheme.Dim);
+            row.SortChildren += QueueRedraw;
+            _caption.Resized += QueueRedraw;
+        }
         _value.VerticalAlignment = VerticalAlignment.Center;
         _value.HorizontalAlignment = HorizontalAlignment.Center;
         _value.MouseFilter = MouseFilterEnum.Ignore;
@@ -119,6 +130,24 @@ public partial class Stepper : Button
     }
 
     public string Value => _options.Count > 0 ? _options[_index].Value : "";
+
+    /// <summary>Dossier: a dotted leader from the caption to the value.</summary>
+    public override void _Draw()
+    {
+        if (!UiTheme.Dossier || string.IsNullOrEmpty(_caption.Text))
+        {
+            return;
+        }
+        var font = _caption.GetThemeFont("font");
+        var size = _caption.GetThemeFontSize("font_size");
+        var x0 = _row.Position.X + _caption.Position.X + font.GetStringSize(_caption.Text, HorizontalAlignment.Left, -1, size).X + 14;
+        var end = _left.Modulate.A > 0 ? _left : _valueBox;
+        var x1 = _row.Position.X + end.Position.X - 12;
+        if (x1 - x0 > 16)
+        {
+            Dossier.Leader(this, x0, x1, RowHeight / 2 + 6, UiTheme.Line.Lightened(0.1f));
+        }
+    }
 
     public override void _GuiInput(InputEvent e)
     {

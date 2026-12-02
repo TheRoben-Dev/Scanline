@@ -14,6 +14,11 @@ public partial class HintBar : HBoxContainer
         _help.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _help.ClipText = true;
         _help.VerticalAlignment = VerticalAlignment.Center;
+        if (UiTheme.Dossier)
+        {
+            _help.AddThemeFontOverride("font", Dossier.Italic);
+            _help.AddThemeFontSizeOverride("font_size", 21);
+        }
         AddChild(_help);
         _hints.AddThemeConstantOverride("separation", 22);
         AddChild(_hints);
@@ -62,7 +67,7 @@ public partial class HintBar : HBoxContainer
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
             row.AddChild(new ButtonGlyph(Pad.Glyph(action)));
-            var text = UiTheme.Label(UiTheme.Mono ? label.ToUpperInvariant() : label, UiTheme.SmallSize + 1, UiTheme.Dim);
+            var text = UiTheme.Dossier ? Dossier.Caps(label, 13, UiTheme.Dim) : UiTheme.Label(UiTheme.Mono ? label.ToUpperInvariant() : label, UiTheme.SmallSize + 1, UiTheme.Dim);
             text.VerticalAlignment = VerticalAlignment.Center;
             row.AddChild(text);
             _hints.AddChild(row);

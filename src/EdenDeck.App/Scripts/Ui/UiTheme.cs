@@ -46,6 +46,13 @@ public sealed record ThemeSpec(string Id, string Label, string Blurb)
     public bool Light { get; init; }
     public string Wordmark { get; init; } = "SCANLINE";
 
+    /// <summary>
+    /// The dossier language (Photon): hairline frames with crosshairs, one chamfered corner,
+    /// serif headlines, mono caps labels, hatch for disabled areas and the accent as a signal
+    /// colour used for only a few marks per view.
+    /// </summary>
+    public bool Dossier { get; init; }
+
     /// <summary>Tile label colours: hue spread, saturation, value.</summary>
     public (float Sat, float Val, int HueFrom, int HueSpan) Tiles { get; init; } = (0.45f, 0.30f, 0, 360);
 }
@@ -68,6 +75,14 @@ public static class UiTheme
             Good = new("2BFF88"), Warn = new("FF9F1C"), Bad = new("FF003C"), Info = new("00E5FF"),
             Shell = new("151a22"), Chamfer = true, Hairline = 1, FontKind = "mono", Upper = true,
             Decor = Decor.DotGrid, Glow = 0.06f, Wordmark = "SCAN·LINE", Tiles = (0.35f, 0.14f, 0, 360),
+        },
+        new("photon", "Photon dossier", "Light, on record: ink and paper greys, hairline frames with crosshairs, serif headlines, one signal red and a dot-matrix starfield.")
+        {
+            Bg = new("050506"), Panel = new("0B0B0D"), PanelHi = new("131316"), Line = new("3A3A40"),
+            Accent = new("E3263C"), Text = new("ECEAE5"), Dim = new("9A9893"),
+            Good = new("D6D3CC"), Warn = new("C9A46A"), Bad = new("E3263C"), Info = new("9A9893"),
+            Shell = new("101013"), Radius = 0, Hairline = 1, FontKind = "dossier", Dossier = true,
+            Glow = 0f, Wordmark = "Scanline", Tiles = (0f, 0.09f, 0, 360),
         },
         new("terminal", "Retro terminal", "Phosphor green on black with CRT scanlines.")
         {
@@ -134,6 +149,9 @@ public static class UiTheme
     public static bool Terminal => Name == "terminal";
     public static bool Nightgrid => Name == "nightgrid";
 
+    /// <summary>The Photon dossier look (see <see cref="ThemeSpec.Dossier"/>).</summary>
+    public static bool Dossier => Spec.Dossier;
+
     /// <summary>The 32-bit 3D theme: the library draws real 3D cartridges.</summary>
     public static bool Poly3D => Name == "polygon";
 
@@ -144,7 +162,8 @@ public static class UiTheme
     public static Color Bright => Spec.Light ? Spec.Text : Colors.White;
 
     /// <summary>Accent used for text (values, labels): lifted on dark themes, as-is on light ones.</summary>
-    public static Color AccentText => Spec.Light ? Accent : Accent.Lightened(0.35f);
+    /// The dossier keeps the accent for its few signal marks, so values read in paper white.
+    public static Color AccentText => Spec.Dossier ? Text : Spec.Light ? Accent : Accent.Lightened(0.35f);
 
     private static Font? _font;
     private static Font? _pixel;
@@ -218,6 +237,7 @@ public static class UiTheme
             "mono" => new FontVariation { BaseFont = new SystemFont { FontNames = MonoFonts }, SpacingGlyph = Nightgrid ? 1 : 0 },
             "pixel" => PixelFont(),
             "chakra" => ChakraFont(),
+            "dossier" => Ui.Dossier.Body,
             _ => null,
         };
     }
@@ -257,6 +277,7 @@ public static class UiTheme
             f?.Dispose();
         }
         _font = _pixel = _chakra = null;
+        Ui.Dossier.ReleaseFonts();
     }
 
     /// <summary>Chakra Petch SemiBold (SIL OFL 1.1, bundled under Assets/Fonts): squared-off, late-90s menu lettering.</summary>
@@ -284,7 +305,7 @@ public static class UiTheme
     {
         var (spec, font) = (Spec, _font);
         Spec = Themes.FirstOrDefault(t => t.Id == themeId) ?? Themes[0];
-        _font = Spec.FontKind switch { "chakra" => ChakraFont(), "pixel" => PixelFont(), _ => font };
+        _font = Spec.FontKind switch { "chakra" => ChakraFont(), "pixel" => PixelFont(), "dossier" => Ui.Dossier.Body, _ => font };
         try
         {
             return build();
@@ -321,6 +342,21 @@ public static class UiTheme
             t.SetColor("font_disabled_color", type, Spec.Light ? Dim.Lightened(0.2f) : Dim.Darkened(0.3f));
         }
         t.SetConstant("h_separation", "Button", 12);
+        if (Spec.Dossier)
+        {
+            // Paper on ink, inverted when active; disabled and reserved areas are hatched.
+            foreach (var type in new[] { "Button", "CheckButton" })
+            {
+                t.SetStylebox("pressed", type, Box(Text, 0));
+                t.SetColor("font_pressed_color", type, Bg);
+                t.SetStylebox("disabled", type, new HatchBox { Fill = Bg, Lines = Line with { A = 0.55f }, Border = Line });
+                t.SetColor("font_disabled_color", type, Dim.Darkened(0.25f));
+            }
+            t.SetStylebox("background", "ProgressBar", new HatchBox { Fill = Bg, Lines = Line with { A = 0.7f }, Border = Line, Spacing = 5 });
+            var fill = new StyleBoxFlat { BgColor = Text };
+            t.SetStylebox("fill", "ProgressBar", fill);
+            t.SetColor("font_color", "ProgressBar", Text);
+        }
 
         t.SetColor("font_color", "Label", Text);
         t.SetStylebox("panel", "PanelContainer", Box(Panel, 0));
@@ -349,7 +385,14 @@ public static class UiTheme
             BorderColor = borderColor ?? Accent,
         };
         var r = Math.Min(radius, Spec.Radius);
-        if (Spec.Chamfer)
+        if (Spec.Dossier)
+        {
+            // Square, with one chamfered corner (bottom-right) on anything big enough to carry it.
+            b.CornerDetail = 1;
+            b.SetCornerRadiusAll(0);
+            b.CornerRadiusBottomRight = radius >= 8 ? Math.Min(radius, 12) : 0;
+        }
+        else if (Spec.Chamfer)
         {
             // A one-segment "radius" is a straight cut.
             b.CornerDetail = 1;
@@ -358,7 +401,10 @@ public static class UiTheme
         {
             b.CornerDetail = Math.Max(1, r);
         }
-        b.SetCornerRadiusAll(r);
+        if (!Spec.Dossier)
+        {
+            b.SetCornerRadiusAll(r);
+        }
         var opaque = bg.A > 0.5f;
         if (border == 0 && opaque && Spec.Hairline > 0)
         {
@@ -392,6 +438,15 @@ public static class UiTheme
     /// </summary>
     public static StyleBoxFlat Focus()
     {
+        if (Spec.Dossier)
+        {
+            // 2 px paper frame (line weight: 1 px, 2 px active) over a faint raise; the ring adds
+            // crosshairs and the signal "now" square.
+            var d = new StyleBoxFlat { BgColor = Text with { A = 0.045f }, BorderColor = Text, CornerDetail = 1 };
+            d.SetBorderWidthAll(2);
+            d.CornerRadiusBottomRight = 10;
+            return d;
+        }
         var b = new StyleBoxFlat
         {
             BgColor = Accent with { A = Spec.Light ? 0.14f : Nightgrid ? 0.12f : 0.16f },
@@ -427,6 +482,12 @@ public static class UiTheme
     public static Label Label(string text, int size = FontSize, Color? color = null, bool wrap = false)
     {
         var l = new Label { Text = text };
+        if (Spec.Dossier && size >= 26)
+        {
+            // Headlines and names in Instrument Serif, a touch larger (it sets small for its size).
+            l.AddThemeFontOverride("font", Ui.Dossier.Serif);
+            size = (int)(size * 1.22f);
+        }
         l.AddThemeFontSizeOverride("font_size", size);
         if (color is { } c)
         {

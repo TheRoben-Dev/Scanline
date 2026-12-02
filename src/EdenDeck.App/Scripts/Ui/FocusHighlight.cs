@@ -174,6 +174,13 @@ public partial class FocusHighlight : Control
             {
                 DrawStyleBox(_style, new Rect2(Vector2.Zero, Size));
             }
+            if (UiTheme.Dossier)
+            {
+                // Crosshairs on the outer corners and the signal square: "this one, now".
+                Dossier.Crosses(this, new Rect2(Vector2.Zero, Size), 0, 4, UiTheme.Dim);
+                var y = Mathf.Floor(Mathf.Min(Size.Y / 2, 27) - 3);
+                DrawRect(new Rect2(7, y, 6, 6), UiTheme.Accent);
+            }
         }
     }
 }
