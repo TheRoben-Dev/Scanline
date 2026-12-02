@@ -26,9 +26,24 @@ public partial class Header : HBoxContainer
     public Header(IEnumerable<string> tabs)
     {
         AddThemeConstantOverride("separation", 22);
-        var name = UiTheme.Label(UiTheme.Spec.Wordmark, 22, UiTheme.Nightgrid ? UiTheme.Text : UiTheme.AccentText);
-        name.CustomMinimumSize = new Vector2(170, 0);
-        AddChild(name);
+        if (UiTheme.Dossier)
+        {
+            // Live dot and the name set in the display serif.
+            var brand = new HBoxContainer { CustomMinimumSize = new Vector2(170, 0) };
+            brand.AddThemeConstantOverride("separation", 10);
+            brand.AddChild(new LiveDot());
+            var word = UiTheme.Label(UiTheme.Spec.Wordmark, 22, UiTheme.Text);
+            word.AddThemeFontOverride("font", Dossier.Serif);
+            word.AddThemeFontSizeOverride("font_size", 32);
+            brand.AddChild(word);
+            AddChild(brand);
+        }
+        else
+        {
+            var name = UiTheme.Label(UiTheme.Spec.Wordmark, 22, UiTheme.Nightgrid ? UiTheme.Text : UiTheme.AccentText);
+            name.CustomMinimumSize = new Vector2(170, 0);
+            AddChild(name);
+        }
         AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _tabRow.AddThemeConstantOverride("separation", 30);
         _tabRow.AddChild(_prev);
@@ -44,7 +59,7 @@ public partial class Header : HBoxContainer
                     TabClicked?.Invoke(index);
                 }
             };
-            var l = UiTheme.Label(UiTheme.Mono ? t.ToUpperInvariant() : t, UiTheme.Nightgrid ? 19 : 22);
+            var l = UiTheme.Dossier ? Dossier.Caps(t, 15) : UiTheme.Label(UiTheme.Mono ? t.ToUpperInvariant() : t, UiTheme.Nightgrid ? 19 : 22);
             l.HorizontalAlignment = HorizontalAlignment.Center;
             l.MouseFilter = MouseFilterEnum.Ignore;
             l.AddThemeColorOverride("font_color", UiTheme.Dim);
@@ -59,16 +74,29 @@ public partial class Header : HBoxContainer
         _tabRow.AddChild(_next);
         AddChild(_tabRow);
         AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        var version = UiTheme.Label("v" + EdenDeck.Host.Updates.AppUpdater.DisplayVersion(EdenDeck.Host.Updates.AppUpdater.CurrentAppVersion()),
-            UiTheme.SmallSize, UiTheme.Dim);
-        version.CustomMinimumSize = new Vector2(170, 0);
-        version.HorizontalAlignment = HorizontalAlignment.Right;
-        version.VerticalAlignment = VerticalAlignment.Center;
-        AddChild(version);
+        var shown = EdenDeck.Host.Updates.AppUpdater.DisplayVersion(EdenDeck.Host.Updates.AppUpdater.CurrentAppVersion());
+        if (UiTheme.Dossier)
+        {
+            // The build, on record: a barcode that scans to the running version.
+            var code = new Barcode("SCANLINE-" + shown.ToUpperInvariant(), 18, align: HorizontalAlignment.Right)
+            {
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            };
+            code.CustomMinimumSize = new Vector2(Math.Max(170, code.CustomMinimumSize.X), code.CustomMinimumSize.Y);
+            AddChild(code);
+        }
+        else
+        {
+            var version = UiTheme.Label("v" + shown, UiTheme.SmallSize, UiTheme.Dim);
+            version.CustomMinimumSize = new Vector2(170, 0);
+            version.HorizontalAlignment = HorizontalAlignment.Right;
+            version.VerticalAlignment = VerticalAlignment.Center;
+            AddChild(version);
+        }
 
         // The underline floats over the row (not laid out by it) so it can glide between tabs.
         _underline.TopLevel = true;
-        _underline.Draw += () => _underline.DrawRect(new Rect2(Vector2.Zero, _underline.Size), UiTheme.Accent);
+        _underline.Draw += () => _underline.DrawRect(new Rect2(Vector2.Zero, _underline.Size), UiTheme.Dossier ? UiTheme.Text : UiTheme.Accent);
         _tabRow.AddChild(_underline);
         _tabRow.SortChildren += () => Callable.From(() =>
         {
@@ -167,7 +195,7 @@ public partial class Header : HBoxContainer
         _left = left;
         _right = right;
         _underline.GlobalPosition = new Vector2(left, y);
-        _underline.Size = new Vector2(Math.Max(0, right - left), 3);
+        _underline.Size = new Vector2(Math.Max(0, right - left), UiTheme.Dossier ? 2 : 3);
         _underline.QueueRedraw();
     }
 

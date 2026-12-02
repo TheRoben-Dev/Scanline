@@ -13,7 +13,7 @@ namespace EdenDeck.App.Ui;
 /// </summary>
 public partial class AnimatedBackground : Control
 {
-    private const double Step = 1.0 / 30;
+    private readonly double _step = 1.0 / 30;
 
     /// <summary>Time used for the still frame (reduce motion), picked so every theme looks settled.</summary>
     private const float StillTime = 41f;
@@ -64,6 +64,11 @@ public partial class AnimatedBackground : Control
             Resized += QueueRedraw;
             return;
         }
+        if (spec.Id == "photon")
+        {
+            // Motion budget: the photon field drifts slowly, so 20 updates a second are plenty.
+            _step = 1.0 / 20;
+        }
         _material = new ShaderMaterial { Shader = new Shader { Code = Common + Body(spec.Id) } };
         _material.SetShaderParameter("bg", spec.Bg);
         _material.SetShaderParameter("accent", spec.Accent);
@@ -95,9 +100,9 @@ public partial class AnimatedBackground : Control
         }
         _time += delta;
         _acc += delta;
-        if (_acc >= Step)
+        if (_acc >= _step)
         {
-            _acc %= Step;
+            _acc %= _step;
             Push();
         }
     }
@@ -232,6 +237,113 @@ public partial class AnimatedBackground : Control
     /// <summary>Shader body per theme id; unknown ids get the Dark one.</summary>
     internal static string Body(string id) => id switch
     {
+        // Photon field: a dot-matrix (halftone) starfield on a fixed 6 px LED grid. Three star
+        // layers drift left at different speeds, a ringed planet and a moon are lit by a beam from
+        // the upper left, and the beam leaves the planet split into rays; one ray is the signal
+        // colour, drifting on an 8 s loop. Each dot's size follows the light under it.
+        "photon" => """
+            const float CELL = 6.0;
+            float stars(vec2 q, float scale, float dens, float seed, float bright) {
+                vec2 w = q * scale;
+                vec2 id = floor(w);
+                float h = hash(id + seed);
+                if (h < dens) { return 0.0; }
+                vec2 pos = vec2(hash(id + seed + 3.1), hash(id + seed + 7.7)) * 0.6 + 0.2;
+                float b = hash(id + seed + 11.3);
+                float d = length(fract(w) - pos) / scale;
+                float tw = 0.7 + 0.3 * sin(t * (0.4 + b * 0.8) + h * 40.0);
+                return smoothstep(0.0075 * (0.6 + b), 0.0, d) * (0.3 + 0.7 * b) * tw * bright;
+            }
+            float sphere(vec2 q, vec2 c, float r, vec3 l, out float inside) {
+                vec2 d = (q - c) / r;
+                float r2 = dot(d, d);
+                inside = step(r2, 1.0);
+                if (r2 >= 1.0) { return 0.0; }
+                vec3 n = vec3(d, sqrt(1.0 - r2));
+                float lam = max(dot(n, l), 0.0);
+                float bands = 0.9 + 0.1 * sin(d.y * 14.0 + d.x * 2.5);
+                return pow(lam, 1.2) * bands * 0.9 + 0.05;
+            }
+            float seg(vec2 p, vec2 a, vec2 b, out float u) {
+                vec2 ab = b - a;
+                u = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+                return length(p - a - ab * u);
+            }
+            float ray(vec2 p, vec2 o, vec2 dir, out float s) {
+                s = dot(p - o, dir);
+                if (s < 0.0) { return 1e3; }
+                return length(p - o - dir * s);
+            }
+            void fragment() {
+                vec2 p = UV * size;
+                vec2 cell = floor(p / CELL);
+                vec2 cc = (cell + 0.5) * CELL;
+                float dd = length(p - cc);
+                vec2 q = (cc - size * 0.5) / size.y;
+
+                float I = 0.0;
+                float red = 0.0;
+                I += stars(q + vec2(t * 0.0035, 0.0), 30.0, 0.74, 1.0, 0.55);
+                I += stars(q + vec2(t * 0.007, 0.0), 17.0, 0.83, 21.0, 0.8);
+                I += stars(q + vec2(t * 0.013, 0.0), 9.0, 0.93, 47.0, 1.0);
+
+                vec3 L = normalize(vec3(-0.75, -0.5, 0.45));
+                vec2 pc = vec2(0.36, 0.12) + vec2(sin(t * 0.013), cos(t * 0.011)) * 0.012;
+                float R = 0.19;
+                float inPlanet;
+                float planet = sphere(q, pc, R, L, inPlanet);
+                // Ring: a tilted ellipse, hidden behind the planet on its far (upper) half.
+                vec2 d = (q - pc) / R;
+                float ca = cos(-0.32);
+                float sa = sin(-0.32);
+                vec2 rd = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca);
+                float er = length(vec2(rd.x / 1.85, rd.y / 0.4));
+                float ring = smoothstep(0.07, 0.0, abs(er - 1.0)) * 0.55 + smoothstep(0.035, 0.0, abs(er - 0.86)) * 0.3;
+                ring *= 1.0 - inPlanet * step(rd.y, 0.0);
+                I += max(planet * (1.0 - step(0.01, ring) * step(0.0, rd.y)), ring);
+
+                float inMoon;
+                vec2 mc = vec2(-0.5, -0.28) + vec2(sin(t * 0.017), 0.0) * 0.01;
+                I += sphere(q, mc, 0.045, L, inMoon) * 0.8;
+
+                // The beam from the upper left, with slow pulses travelling down it.
+                vec2 src = vec2(-1.0, -0.6);
+                vec2 into = normalize(pc - src);
+                vec2 hit = pc - into * R;
+                float u;
+                float bd = seg(q, src, hit, u);
+                float pulse = 0.65 + 0.35 * sin(u * 40.0 - t * 1.6);
+                I += smoothstep(0.0055, 0.0, bd) * pulse * 0.8;
+
+                // Split into rays leaving the far side; ray 2 is the signal one.
+                vec2 exitp = pc + into * R;
+                for (int i = 0; i < 4; i++) {
+                    float fi = float(i);
+                    float ang = -0.2 + fi * 0.125;
+                    if (i == 2) { ang += 0.03 * sin(t * 6.2831853 / 8.0); }
+                    vec2 dir = vec2(into.x * cos(ang) - into.y * sin(ang), into.x * sin(ang) + into.y * cos(ang));
+                    float s;
+                    float rdist = ray(q, exitp, dir, s);
+                    float v = smoothstep(0.0045, 0.0, rdist) * exp(-s * 1.3);
+                    if (i == 2) {
+                        float travel = exp(-pow((s - fract(t / 8.0) * 1.1) / 0.07, 2.0));
+                        float rv = v * (0.75 + 0.6 * travel);
+                        red = max(red, rv);
+                        I += rv;
+                    } else {
+                        I += v * 0.6;
+                    }
+                }
+
+                I = clamp(I, 0.0, 1.0);
+                float rad = I * 2.7;
+                float dotA = smoothstep(rad + 0.6, rad - 0.6, dd) * step(0.03, I);
+                float base = step(dd, 0.75) * 0.06;
+                float redness = clamp(red / max(I, 0.001), 0.0, 1.0) * step(0.03, red);
+                float a = max(dotA * (0.2 + 0.5 * I) * mix(1.0, 1.5, redness), base);
+                COLOR = vec4(mix(text.rgb, accent.rgb, redness), clamp(a, 0.0, 0.75));
+            }
+            """,
         // Pulsing dot grid: dots light up under a slow scan sweep and an expanding ring.
         "nightgrid" => """
             void fragment() {

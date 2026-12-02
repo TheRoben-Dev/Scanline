@@ -256,19 +256,30 @@ public abstract partial class Screen : MarginContainer
             CustomMinimumSize = new Vector2(Mathf.Min(1120, view.X * 0.88f), Mathf.Min(600, (view.Y - 56) * 0.84f)),
         };
         var box = UiTheme.Box(UiTheme.Panel, 1, 22, UiTheme.Line);
-        box.ShadowColor = new Color(0, 0, 0, 0.55f);
-        box.ShadowSize = 28;
-        box.ShadowOffset = new Vector2(0, 10);
+        if (!UiTheme.Dossier)
+        {
+            box.ShadowColor = new Color(0, 0, 0, 0.55f);
+            box.ShadowSize = 28;
+            box.ShadowOffset = new Vector2(0, 10);
+        }
         box.ContentMarginLeft = box.ContentMarginRight = 30;
         box.ContentMarginTop = box.ContentMarginBottom = 26;
         card.AddThemeStyleboxOverride("panel", box);
         center.AddChild(card);
         card.AddChild(content);
+        if (UiTheme.Dossier)
+        {
+            card.AddChild(new CornerMarks());  // hairline frame + crosshairs replace the shadow
+        }
         return center;
     }
 
     protected static Control Section(string text)
     {
+        if (UiTheme.Dossier)
+        {
+            return new IndexedSection(text);
+        }
         var l = UiTheme.Label(text.ToUpperInvariant(), UiTheme.SmallSize, UiTheme.Dim);
         l.CustomMinimumSize = new Vector2(0, 34);
         l.VerticalAlignment = VerticalAlignment.Bottom;

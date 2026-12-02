@@ -64,6 +64,7 @@ public partial class Main : Control
     private void PauseBackground()
     {
         var paused = _gameRunning || !_appFocused;
+        Ui.Dossier.Paused = paused;
         if (_animBg != null && IsInstanceValid(_animBg))
         {
             _animBg.Paused = paused;
@@ -75,6 +76,7 @@ public partial class Main : Control
     }
 
     private bool _gameRunning;
+    private DossierChrome? _chrome;
 
     public override void _Ready()
     {
@@ -354,6 +356,14 @@ public partial class Main : Control
         {
             _animBg = new AnimatedBackground(UiTheme.Spec);
             _bgLayer.AddChild(_animBg);
+        }
+        _chrome = null;
+        if (UiTheme.Dossier)
+        {
+            // Corner crosshairs and the tab's ghost word.
+            _chrome = new DossierChrome();
+            _bgLayer.AddChild(_chrome);
+            _chrome.SetWord(TabNames[_tab]);
         }
         switch (UiTheme.Spec.Decor)
         {
@@ -950,6 +960,10 @@ public partial class Main : Control
     public void UpdateChrome()
     {
         _header.SetTab(_tab, _stack.Count == 1);
+        if (_chrome != null && IsInstanceValid(_chrome))
+        {
+            _chrome.SetWord(TabNames[_tab]);
+        }
         if (_stack.Count == 0)
         {
             return;

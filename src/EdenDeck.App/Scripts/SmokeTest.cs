@@ -324,6 +324,12 @@ public partial class SmokeTest : Node
                 Tap(JoyButton.LeftShoulder);
                 Tap(JoyButton.LeftShoulder);
             }, wait: 1.2);
+            if (id == "photon")
+            {
+                // The dossier's line-circle gauge over the photon field (nothing else on screen).
+                Step("photon-busy", () => Main.Instance.Push(new Screens.BusyPage("Scanning your library", null)), wait: 1.5);
+                Step("photon-busy-back", () => Main.Instance.Pop(), wait: 0.8);
+            }
             Step($"open-{id}-a", () =>
             {
                 FindFocusable(GetTree().Root, "Mountain Climb")?.GrabFocus();

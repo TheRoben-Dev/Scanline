@@ -28,7 +28,7 @@ public partial class ButtonGlyph : Control
     public void SetGlyph(string text)
     {
         _text = text;
-        var font = GetThemeDefaultFont();
+        var font = UiTheme.Dossier ? Dossier.Mono(1) : GetThemeDefaultFont();
         var size = FontSize;
         var textW = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
         CustomMinimumSize = IsFace ? new Vector2(Face, Face) : new Vector2(Mathf.Max(Height + 8, textW + 18), Height);
@@ -39,7 +39,7 @@ public partial class ButtonGlyph : Control
 
     public override void _Draw()
     {
-        var font = GetThemeDefaultFont();
+        var font = UiTheme.Dossier ? Dossier.Mono(1) : GetThemeDefaultFont();
         var fg = UiTheme.Text;
         var fill = UiTheme.PanelHi;
         var border = UiTheme.Dim.Darkened(0.3f);
@@ -47,18 +47,22 @@ public partial class ButtonGlyph : Control
         {
             var d = Mathf.Min(Size.X, Size.Y);
             var c = Size / 2;
-            var tint = FaceColor(_text);
-            DrawCircle(c, d / 2, tint is { } t ? t.Darkened(0.55f) : fill);
+            var tint = UiTheme.Dossier ? null : FaceColor(_text);
+            DrawCircle(c, d / 2, tint is { } t ? t.Darkened(0.55f) : UiTheme.Dossier ? UiTheme.Bg : fill);
             DrawArc(c, d / 2 - 0.75f, 0, Mathf.Tau, 48, tint ?? border, 1.5f, true);
             fg = tint?.Lightened(0.35f) ?? fg;
         }
         else
         {
-            var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true };
+            var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = !UiTheme.Dossier };
             box.SetBorderWidthAll(1);
-            // Shoulder buttons are pills; keyboard keys are keycaps.
-            box.SetCornerRadiusAll(IsKeyboardKey ? 5 : (int)(Size.Y / 2));
-            if (IsKeyboardKey)
+            // Shoulder buttons are pills; keyboard keys are keycaps (the dossier squares both off).
+            box.SetCornerRadiusAll(UiTheme.Dossier ? 0 : IsKeyboardKey ? 5 : (int)(Size.Y / 2));
+            if (UiTheme.Dossier)
+            {
+                box.BgColor = UiTheme.Bg;
+            }
+            if (IsKeyboardKey && !UiTheme.Dossier)
             {
                 box.BorderWidthBottom = 3;
             }

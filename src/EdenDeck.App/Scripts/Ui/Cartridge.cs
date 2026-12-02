@@ -22,6 +22,9 @@ public partial class Cartridge : Control
     /// <summary>Draw only the title and chips (the 32-bit 3D theme draws the cart itself in 3D).</summary>
     public bool TitleOnly { get; init; }
 
+    /// <summary>The game's id (dossier theme: printed as a barcode along the bottom of the shell).</summary>
+    public string? Code { get; init; }
+
     public Cartridge(string title, string monogram, string? chips = null, bool large = false)
     {
         _title = title;
@@ -79,6 +82,11 @@ public partial class Cartridge : Control
             DrawTitle(font, labelRect, s, w);
             return;
         }
+        if (UiTheme.Dossier)
+        {
+            DrawDossier(font, origin, w, bodyH, s, labelRect);
+            return;
+        }
         // Soft drop shadow that grows as the cart lifts.
         var shadow = shell.Select(p => p + new Vector2(0, (4 + 6 * _lift) * s)).ToArray();
         DrawColoredPolygon(shadow, new Color(0, 0, 0, 0.28f + 0.12f * _lift));
@@ -126,6 +134,97 @@ public partial class Cartridge : Control
             return;
         }
         DrawTitle(font, labelRect, s, w);
+    }
+
+    /// <summary>
+    /// The dossier cartridge: square ink shell with the cut corner, 1 px hairlines (2 px paper when
+    /// focused, with crosshairs and the signal square), a hatched slot, a monochrome label with the
+    /// monogram in the display serif, and the game's id as a barcode where the grip ridges were.
+    /// </summary>
+    private void DrawDossier(Font font, Vector2 origin, float w, float bodyH, float s, Rect2 labelRect)
+    {
+        var cut = 18 * s;
+        Vector2[] shell =
+        [
+            origin + new Vector2(0, cut), origin + new Vector2(cut, 0), origin + new Vector2(w - 1, 0),
+            origin + new Vector2(w - 1, bodyH - 1), origin + new Vector2(0, bodyH - 1),
+        ];
+        DrawColoredPolygon(shell, Shell.Lerp(UiTheme.PanelHi, _lift));
+        // Where the cart sat before it lifted: a faint hairline ghost instead of a soft shadow.
+        if (_lift > 0.01f)
+        {
+            var rest = shell.Select(p => p + new Vector2(0, 6 * s * _lift)).Append(shell[0] + new Vector2(0, 6 * s * _lift)).ToArray();
+            DrawPolyline(rest, UiTheme.Line with { A = 0.6f * _lift }, 1);
+        }
+        var outline = shell.Select(p => p.Floor() + new Vector2(0.5f, 0.5f)).ToArray();
+        DrawPolyline([.. outline, outline[0]], _focused ? UiTheme.Text : UiTheme.Line, _focused ? 2 : 1);
+
+        // Slot along the top: a reserved area, so it is hatched.
+        var slot = new Rect2(origin + new Vector2(w * 0.34f, 5 * s), new Vector2(w * 0.48f, 6 * s)).Abs();
+        Dossier.Hatch(this, slot, UiTheme.Line, 4);
+        DrawRect(new Rect2(slot.Position.Floor() + new Vector2(0.5f, 0.5f), slot.Size.Floor()), UiTheme.Line, false, 1);
+
+        // Label: monochrome, square, hairline frame; the art or a serif monogram.
+        var label = new Rect2(labelRect.Position.Floor(), labelRect.Size.Floor());
+        var tile = UiTheme.TileColor(_title);
+        DrawRect(label, tile);
+        if (_icon != null)
+        {
+            Vector2[] pts = [label.Position, new(label.End.X, label.Position.Y), label.End, new(label.Position.X, label.End.Y)];
+            DrawPolygon(pts, new[] { Colors.White }, CoverUvs(pts, label), _icon);
+        }
+        else
+        {
+            var serif = Dossier.Serif;
+            var size = (int)(label.Size.Y * 0.5f);
+            var ms = serif.GetStringSize(_monogram, HorizontalAlignment.Left, -1, size);
+            DrawString(serif, label.Position + new Vector2((label.Size.X - ms.X) / 2, (label.Size.Y - ms.Y) / 2 + serif.GetAscent(size)),
+                _monogram, HorizontalAlignment.Left, -1, size, UiTheme.Dim with { A = 0.55f });
+        }
+        DrawRect(new Rect2(label.Position + new Vector2(0.5f, 0.5f), label.Size - Vector2.One), UiTheme.Line, false, 1);
+
+        if (!_large)
+        {
+            var textSize = 15;
+            var textTop = label.End.Y + 7 * s;
+            var textW = w - 20 * s;
+            var lines = Wrap(font, _title, textSize, textW, 2);
+            var lineH = font.GetHeight(textSize);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                DrawString(font, new Vector2(10 * s, textTop + font.GetAscent(textSize) + i * lineH), lines[i],
+                    HorizontalAlignment.Left, textW, textSize, UiTheme.Text);
+            }
+            if (_chips != null)
+            {
+                var mono = Dossier.Mono(2);
+                DrawString(mono, new Vector2(10 * s, textTop + lines.Count * lineH + mono.GetAscent(10) + 3), _chips.ToUpperInvariant(),
+                    HorizontalAlignment.Left, textW, 10, UiTheme.Dim);
+            }
+        }
+
+        // The game's id on record along the bottom edge (grip ridges when there is none).
+        var bottom = origin.Y + bodyH - 8 * s;
+        if (!string.IsNullOrEmpty(Code))
+        {
+            var text = Dossier.FitCode128(Code.ToUpperInvariant(), w - 20 * s);
+            var bw = Dossier.Code128Width(text.Length);
+            Dossier.DrawBarcode(this, new Vector2((w - bw) / 2, bottom - 10 * s), text, 10 * s, UiTheme.Dim with { A = _focused ? 0.9f : 0.5f });
+        }
+        else
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var y = Mathf.Floor(bottom - i * 4 * s) + 0.5f;
+                DrawLine(new Vector2(w * 0.4f, y), new Vector2(w * 0.6f, y), UiTheme.Line, 1);
+            }
+        }
+
+        if (_focused)
+        {
+            Dossier.Crosses(this, new Rect2(origin, new Vector2(w - 1, bodyH - 1)), 7, 5, UiTheme.Dim);
+            DrawRect(new Rect2((origin + new Vector2(w - 14 * s, 6 * s)).Floor(), new Vector2(6, 6)), UiTheme.Accent);
+        }
     }
 
     /// <summary>Title (two lines max) and chips under the label.</summary>

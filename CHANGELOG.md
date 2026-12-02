@@ -3,6 +3,12 @@
 Written for players. The app shows this under Settings → Updates → Changelog, and shows
 "What's new" once after each update. Each release's GitHub notes start with its section.
 
+## 0.15.0
+- **New theme: Photon dossier.** "Light, on record": ink black and paper greys, 1 px hairline frames with + crosshairs on the corners, square panels with one cut corner, headlines in a serif, labels in tracked mono capitals and a single signal red that marks only what's happening now (the focused item, the live dot by the name, one ray in the background). Pick it in Settings → Appearance; the accent colour picker changes the signal colour.
+- Its animated background is a **dot-matrix starfield**: every dot sits on a fixed LED-style grid and grows with the light under it, so drifting stars, a ringed planet and its moon show up as halftone. A beam strikes the planet from the upper left and leaves split into rays, one of them in the signal colour, slowly drifting on an eight-second loop.
+- The rest of the app follows the dossier: cartridges become ink shells with a hatched slot, a monochrome label with a serif monogram and the game's ID as a real, scannable barcode; section headers are numbered with a rule to the edge; settings rows run a dotted leader line to their value; disabled rows and empty progress are diagonally hatched; status lines (help, toasts) are set in italics; progress shows as a line-circle gauge; and the header carries a barcode of the version you're running.
+- Everything that moves in this theme holds still while a game runs or Scanline is in the background, like the other animated backgrounds.
+
 ## 0.14.0
 - **Double-click a game file to play it.** In Desktop Mode, game files open with Scanline from Dolphin or any file manager (or right-click → Open With → Scanline), whether or not they're in your library: Switch (.nsp, .xci, .nsz, .xcz, .nro), Game Boy, Game Boy Color and Game Boy Advance, DS, PlayStation 1 and 2 discs (.iso, .cue, .chd, .cso, .zso, .pbp), PS3 discs (.iso) and Xbox (.iso, .xiso). Scanline works out the system from the file itself, like the library scan, and starts it with that system's usual settings.
 - If something is missing, Scanline says so in its own controller-friendly screen instead of failing silently: the emulator isn't installed yet, or your keys, firmware or BIOS aren't set up, with a button straight to the right place under Emulators. Scanline still never downloads keys, firmware, BIOS files or games.

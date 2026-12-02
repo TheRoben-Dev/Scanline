@@ -9,6 +9,7 @@ public partial class BusyPage : Screen
     private readonly string _title;
     private readonly CancellationTokenSource? _cts;
     private ProgressBar? _bar;
+    private RingGauge? _ring;
     private Button? _cancel;
 
     public BusyPage(string title, CancellationTokenSource? cts)
@@ -26,9 +27,21 @@ public partial class BusyPage : Screen
         var col = Column(18);
         col.CustomMinimumSize = new Vector2(560, 0);
         center.AddChild(col);
-        col.AddChild(UiTheme.Label(_title, 26));
-        _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, Indeterminate = true, CustomMinimumSize = new Vector2(0, 14) };
-        col.AddChild(_bar);
+        if (UiTheme.Dossier)
+        {
+            // A line-circle gauge instead of a bar, the title as an italic status line under it.
+            _ring = new RingGauge();
+            col.AddChild(_ring);
+            var status = Dossier.Status(_title, 30, UiTheme.Text);
+            status.HorizontalAlignment = HorizontalAlignment.Center;
+            col.AddChild(status);
+        }
+        else
+        {
+            col.AddChild(UiTheme.Label(_title, 26));
+            _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, Indeterminate = true, CustomMinimumSize = new Vector2(0, 14) };
+            col.AddChild(_bar);
+        }
         if (_cts != null)
         {
             _cancel = new ActionButton("Cancel", () => _cts.Cancel());
@@ -38,6 +51,10 @@ public partial class BusyPage : Screen
 
     public void SetProgress(double p)
     {
+        if (_ring != null)
+        {
+            _ring.Value = p;
+        }
         if (_bar == null)
         {
             return;

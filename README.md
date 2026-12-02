@@ -61,7 +61,7 @@ Eden stays a separate program. You can update it (Stable or Nightly) on its own 
   - **Library grid:** scans your game folders and shows title, icon, title ID, version, update and DLC status.
   - **Game page:** launch, settings, key set, mods, cheats, controller profile, frame gen / upscaling, Add to Steam.
   - **Global settings**, **Eden manager**, **controller setup**.
-- Modern dark theme by default, with short smooth animations. Optional themes: retro terminal, Nightgrid, 8-bit, 16-bit, Pocket LCD, CD era and **32-bit 3D** (real low-poly 3D cartridges with era rendering and interactive props).
+- Modern dark theme by default, with short smooth animations. Optional themes: retro terminal, Nightgrid, 8-bit, 16-bit, Pocket LCD, CD era, **32-bit 3D** (real low-poly 3D cartridges with era rendering and interactive props) and **Photon dossier** (ink-and-paper dossier look with hairline frames, serif headlines, barcodes of real data and a dot-matrix starfield). Bundled fonts (Pixelify Sans, Chakra Petch, Instrument Serif, JetBrains Mono, Inter) are under the SIL Open Font License; their licences sit next to them in `src/EdenDeck.App/Assets/Fonts`.
 - **Settings that matter, explained.** Only the Eden options worth changing (resolution scale, renderer, VSync, docked/handheld, shader cache, CPU accuracy and so on), each with a one-line explanation. Per-game overrides are written in Eden's own per-game config format.
 
 ### 3. Controllers and SteamOS integration
